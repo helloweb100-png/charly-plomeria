@@ -38,7 +38,7 @@ const WHATSAPP = "526862656452";
   function wireWA() {
     $$('[data-wa]').forEach(a => {
       if (!waNum) { a.hidden = true; return; }
-      a.href = waURL('Hola, vi la página de Charly Plomería y ' + a.dataset.wa + '.');
+      a.href = waURL('Hola, vi la página de Charly Plumbing Solutions y ' + a.dataset.wa + '.');
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
     });
