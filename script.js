@@ -295,6 +295,8 @@ const WHATSAPP = "526862656452";
   const secIds = ['inicio', 'sectores', 'pared', 'servicios', 'presion', 'proceso', 'obra', 'contacto'];
   const secEls = secIds.map(id => document.getElementById(id));
 
+  // Obra: cuántos px se mueve la galería por cada px de scroll (con muchas tarjetas, 1:1 alargaría demasiado la sección)
+  const OBRA_VEL = 2;
   const M = { obraDist: 0, total: 1, sec: [] };
   let measureQueued = false;
 
@@ -305,7 +307,7 @@ const WHATSAPP = "526862656452";
       if (sc && vw >= 768) {
         const dist = Math.max(0, track.scrollWidth - vw);
         M.obraDist = dist;
-        const h = Math.round(dist + vh) + 'px';
+        const h = Math.round(dist / OBRA_VEL + vh) + 'px';
         if (obra.style.height !== h) obra.style.height = h;
       } else {
         M.obraDist = 0;
@@ -468,12 +470,31 @@ const WHATSAPP = "526862656452";
   /* ------------------------------------------------------------------ */
   /* Galería: visor ampliado                                             */
   /* ------------------------------------------------------------------ */
-  const dlg = $('#dlg'), dlgImg = $('#dlg-img'), dlgCap = $('#dlg-cap');
+  const dlg = $('#dlg'), dlgImg = $('#dlg-img'), dlgVid = $('#dlg-vid'), dlgCap = $('#dlg-cap');
   let dlgIdx = 0;
+  // Los videos se cargan solo al abrirlos y se sueltan al cerrar o cambiar de tarjeta
+  function stopVid() {
+    if (!dlgVid) return;
+    dlgVid.pause();
+    dlgVid.removeAttribute('src');
+    dlgVid.load();
+  }
   function showDlg(i) {
     dlgIdx = (i + cards.length) % cards.length;
     const c = cards[dlgIdx];
-    dlgImg.src = c.dataset.src;
+    if (c.dataset.video && dlgVid) {
+      dlgImg.hidden = true;
+      dlgVid.hidden = false;
+      dlgVid.poster = c.dataset.src;
+      dlgVid.src = c.dataset.video;
+      dlgVid.setAttribute('aria-label', $('img', c).alt);
+      const pl = dlgVid.play();
+      if (pl && pl.catch) pl.catch(() => {});
+    } else {
+      if (dlgVid) { stopVid(); dlgVid.hidden = true; }
+      dlgImg.hidden = false;
+      dlgImg.src = c.dataset.src;
+    }
     dlgImg.alt = $('img', c).alt;
     dlgCap.textContent = (dlgIdx + 1) + ' / ' + cards.length + ' · ' + c.dataset.cap;
   }
@@ -482,6 +503,7 @@ const WHATSAPP = "526862656452";
       showDlg(i);
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
     }));
+    dlg.addEventListener('close', stopVid);
     $('#dlg-x').addEventListener('click', () => dlg.close ? dlg.close() : dlg.removeAttribute('open'));
     $('#dlg-p').addEventListener('click', () => showDlg(dlgIdx - 1));
     $('#dlg-s').addEventListener('click', () => showDlg(dlgIdx + 1));
@@ -733,7 +755,7 @@ const WHATSAPP = "526862656452";
     // Obra: galería horizontal
     if (obra && track) {
       if (sc && vw >= 768 && M.obraDist > 0) {
-        const p = clamp((y - M.obra.top) / Math.max(1, M.obraDist));
+        const p = clamp((y - M.obra.top) / Math.max(1, M.obraDist / OBRA_VEL));
         const tx = -p * M.obraDist;
         track.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,0,0)';
         let best = 0, bd = 1e9;
